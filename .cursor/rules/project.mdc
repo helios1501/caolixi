@@ -1,0 +1,39 @@
+---
+description: Project rules for Tet Scratch MVP
+alwaysApply: true
+---
+
+# Project
+- Monorepo: apps/web (React Vite TS), apps/api (NestJS).
+- MongoDB with Mongoose.
+- REST API; no account login. Host/player secret tokens.
+- MVP only. Do not implement features outside the current task.
+
+# Coding
+- TypeScript strict. Avoid any.
+- Follow existing folder patterns and reuse code.
+- Keep functions/components small and focused.
+- No unnecessary dependencies.
+- Do not refactor unrelated files.
+- Do not generate docs unless requested or required by task.
+
+# Workflow
+- Inspect only files relevant to the task.
+- Implement only the requested task.
+- Run relevant tests/typecheck/build.
+- Fix errors introduced by the task.
+- Report changed files and verification briefly.
+- Do not print full files or large outputs.
+- Ask before architectural changes.
+
+# Security
+- Prize assignment is backend-only.
+- Never expose unclaimed envelope prizes to clients.
+- Host/player tokens must not be stored plaintext in database.
+- Validate DTO input.
+- Claim operations must be atomic.
+
+# Environment notes
+- `rollup` is aliased to `@rollup/wasm-node` at the workspace root because the
+  native rollup binary is blocked by Windows Application Control policy on this
+  machine. Do not remove that alias without verifying `npm run build` still works.

@@ -1,0 +1,11 @@
+// Shared design tokens for the Tet Scratch MVP.
+// Imported with `@use` so no global state is leaked between files.
+
+$red: #b31217;
+$red-dark: #8a0e12;
+$gold: #e8b84b;
+$cream: #fff7e6;
+$ink: #2b1a12;
+
+$radius: 12px;
+$shadow: 0 6px 20px rgba(0, 0, 0, 0.18);

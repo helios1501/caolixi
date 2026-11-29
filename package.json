@@ -1,0 +1,22 @@
+{
+  "name": "tet-scratch-2027",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cào Lì Xì Tết 2027 - scratch card lucky envelope web app",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run start:dev -w @tet/api",
+    "dev:web": "npm run dev -w @tet/web",
+    "build": "npm run build -w @tet/api && npm run build -w @tet/web",
+    "typecheck": "npm run typecheck -w @tet/api && npm run typecheck -w @tet/web",
+    "test": "npm run test -w @tet/api && npm run test -w @tet/web"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "rollup": "npm:@rollup/wasm-node@^4.69.0"
+  }
+}
