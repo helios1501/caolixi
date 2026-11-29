@@ -67,8 +67,16 @@
   flex-wrap: wrap;
 }
 
+/* Ghost button on the red landing hero: keep the white outline look. */
 .landing__actions .btn--ghost {
+  background: transparent;
+  border: 2px solid #fff;
   color: #fff;
+
+  &:hover:not(:disabled) {
+    background: #fff;
+    color: var(--color-red);
+  }
 }
 
 .landing__join-form {
@@ -113,6 +121,45 @@
   margin-bottom: 0.6rem;
 }
 
+.create__prize-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+}
+
+.create__prize-label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-weight: 700;
+  color: var(--color-ink);
+
+  em {
+    font-style: normal;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--color-red);
+    background: rgba(232, 184, 75, 0.25);
+    border: 1px solid rgba(232, 184, 75, 0.6);
+    border-radius: 999px;
+    padding: 0.05rem 0.6rem;
+    white-space: nowrap;
+  }
+}
+
+.create__prize-qty-badge {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-ink);
+  background: #fff;
+  border: 1px solid #d9c9a8;
+  border-radius: 999px;
+  padding: 0.05rem 0.5rem;
+  white-space: nowrap;
+}
+
 .create__prize-row {
   display: flex;
   gap: 0.6rem;
@@ -123,10 +170,67 @@
   flex: 1 1 120px;
 }
 
+.create__prize-msg {
+  flex: 3 1 240px !important;
+}
+
+.create__prize-qty {
+  flex: 0 1 110px !important;
+}
+
 .create__remove {
   padding: 0.35rem 0.7rem;
   font-size: 0.85rem;
   color: #b31217;
+  background: transparent;
+  border: 1px solid rgba(179, 18, 23, 0.45);
+  border-radius: 999px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(179, 18, 23, 0.1);
+  }
+}
+
+/* Prominent "add prize" button — solid gold, full width, strong contrast. */
+.create__add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.8rem 1rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #4a3208;
+  background: linear-gradient(180deg, #f0c65c 0%, var(--color-gold) 100%);
+  border: 2px solid #b7871f;
+  border-radius: var(--radius);
+  box-shadow: 0 3px 0 #b7871f;
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+
+  &:hover {
+    background: linear-gradient(180deg, #f6d274 0%, #eec25a 100%);
+  }
+
+  &:active {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 #b7871f;
+  }
+}
+
+.create__add-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: #fff;
+  background: var(--color-red);
+  border-radius: 50%;
 }
 
 .create__check {

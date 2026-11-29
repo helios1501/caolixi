@@ -122,7 +122,7 @@ export default function HostDashboard() {
           <button type="button" className="btn btn--ghost" onClick={() => void handleStatus('COMPLETED')}>
             Đánh dấu hoàn tất
           </button>
-          <button type="button" className="btn btn--ghost" onClick={() => void handleDelete()}>
+          <button type="button" className="btn btn--danger" onClick={() => void handleDelete()}>
             Xoá phòng
           </button>
         </div>

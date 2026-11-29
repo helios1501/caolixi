@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError } from '../lib/api';
-import { copyText } from '../lib/format';
+import { copyText, formatVnd } from '../lib/format';
 import { hostTokenStore } from '../lib/tokenStore';
 import type { CreatedRoom, CreateRoomInput, PrizeType } from '../lib/types';
 
 interface PrizeDraft {
-  name: string;
+  /** Message shown to the winner for MESSAGE prizes. */
   description: string;
   type: PrizeType;
   value: string;
@@ -14,17 +14,35 @@ interface PrizeDraft {
 }
 
 const emptyPrize = (): PrizeDraft => ({
-  name: '',
   description: '',
   type: 'CASH',
   value: '100000',
   quantity: '1',
 });
 
+/**
+ * Derives the display name of each prize from its type and value.
+ * Duplicate labels get an ordinal suffix so entries stay distinguishable.
+ */
+function buildPrizeNames(drafts: PrizeDraft[]): string[] {
+  const seen = new Map<string, number>();
+  return drafts.map((prize) => {
+    const value = Number(prize.value) || 0;
+    const base =
+      prize.type === 'CASH'
+        ? value > 0
+          ? formatVnd(value)
+          : 'Giải tiền mặt'
+        : 'Lời nhắn / quà';
+    const count = (seen.get(base) ?? 0) + 1;
+    seen.set(base, count);
+    return count > 1 ? `${base} ${count}` : base;
+  });
+}
+
 export default function CreateRoom() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [totalEnvelopes, setTotalEnvelopes] = useState('10');
   const [prizes, setPrizes] = useState<PrizeDraft[]>([emptyPrize()]);
   const [expiresAt, setExpiresAt] = useState('');
   const [allowPublicResults, setAllowPublicResults] = useState(true);
@@ -38,8 +56,9 @@ export default function CreateRoom() {
     () => prizes.reduce((sum, p) => sum + (Number(p.quantity) || 0), 0),
     [prizes],
   );
-  const total = Number(totalEnvelopes) || 0;
-  const totalsMatch = prizeTotal === total && total > 0;
+  // Number of envelopes is derived from the sum of all prize quantities.
+  const total = prizeTotal;
+  const totalsMatch = prizeTotal > 0;
 
   const updatePrize = (index: number, patch: Partial<PrizeDraft>) => {
     setPrizes((prev) => prev.map((p, i) => (i === index ? { ...p, ...patch } : p)));
@@ -54,26 +73,36 @@ export default function CreateRoom() {
       return;
     }
     if (!totalsMatch) {
-      setError('Tổng số lượng giải phải bằng số bao lì xì.');
+      setError('Tổng số lượng giải phải lớn hơn 0.');
       return;
     }
     for (const prize of prizes) {
-      if (!prize.name.trim()) {
-        setError('Mỗi giải cần có tên.');
+      if (!Number.isInteger(Number(prize.quantity)) || Number(prize.quantity) < 1) {
+        setError('Số lượng mỗi giải phải là số nguyên từ 1 trở lên.');
         return;
       }
       if (prize.type === 'CASH' && (!Number.isInteger(Number(prize.value)) || Number(prize.value) < 0)) {
         setError('Giá trị giải tiền mặt phải là số nguyên không âm.');
         return;
       }
+      if (prize.type === 'MESSAGE' && !prize.description.trim()) {
+        setError('Mỗi giải lời nhắn / quà cần có nội dung.');
+        return;
+      }
     }
+    if (total > 1000) {
+      setError('Tổng số bao lì xì không được vượt quá 1000.');
+      return;
+    }
+
+    const prizeNames = buildPrizeNames(prizes);
 
     const payload: CreateRoomInput = {
       name: name.trim(),
       description: description.trim() || undefined,
       totalEnvelopes: total,
-      prizes: prizes.map((p) => ({
-        name: p.name.trim(),
+      prizes: prizes.map((p, i) => ({
+        name: prizeNames[i],
         description: p.description.trim() || undefined,
         type: p.type,
         value: p.type === 'CASH' ? Number(p.value) : 0,
@@ -180,18 +209,6 @@ export default function CreateRoom() {
       </div>
 
       <div className="field">
-        <label htmlFor="room-total">Số bao lì xì</label>
-        <input
-          id="room-total"
-          type="number"
-          min={1}
-          max={1000}
-          value={totalEnvelopes}
-          onChange={(e) => setTotalEnvelopes(e.target.value)}
-        />
-      </div>
-
-      <div className="field">
         <label htmlFor="room-expires">Hết hạn (không bắt buộc)</label>
         <input
           id="room-expires"
@@ -205,14 +222,28 @@ export default function CreateRoom() {
         <legend>Giải thưởng</legend>
         {prizes.map((prize, index) => (
           <div className="create__prize" key={index}>
-            <div className="field">
-              <label>Tên giải {index + 1}</label>
-              <input
-                value={prize.name}
-                onChange={(e) => updatePrize(index, { name: e.target.value })}
-                maxLength={120}
-                placeholder="Ví dụ: 500k, Lì xì lớn"
-              />
+            <div className="create__prize-head">
+              <span className="create__prize-label">
+                Giải {index + 1}
+                <em>
+                  {prize.type === 'CASH'
+                    ? (Number(prize.value) || 0) > 0
+                      ? formatVnd(Number(prize.value))
+                      : 'Tiền mặt'
+                    : 'Lời nhắn / quà'}
+                </em>
+                <span className="create__prize-qty-badge">×{Number(prize.quantity) || 0}</span>
+              </span>
+              {prizes.length > 1 && (
+                <button
+                  type="button"
+                  className="create__remove"
+                  onClick={() => setPrizes((prev) => prev.filter((_, i) => i !== index))}
+                  aria-label={`Xoá giải ${index + 1}`}
+                >
+                  Xoá
+                </button>
+              )}
             </div>
 
             <div className="create__prize-row">
@@ -232,7 +263,7 @@ export default function CreateRoom() {
                 </select>
               </div>
 
-              {prize.type === 'CASH' && (
+              {prize.type === 'CASH' ? (
                 <div className="field">
                   <label>Giá trị (VNĐ)</label>
                   <input
@@ -243,9 +274,19 @@ export default function CreateRoom() {
                     onChange={(e) => updatePrize(index, { value: e.target.value })}
                   />
                 </div>
+              ) : (
+                <div className="field create__prize-msg">
+                  <label>Lời chúc / quà</label>
+                  <input
+                    value={prize.description}
+                    onChange={(e) => updatePrize(index, { description: e.target.value })}
+                    maxLength={500}
+                    placeholder="Ví dụ: Một lời chúc năm mới!"
+                  />
+                </div>
               )}
 
-              <div className="field">
+              <div className="field create__prize-qty">
                 <label>Số lượng</label>
                 <input
                   type="number"
@@ -256,20 +297,17 @@ export default function CreateRoom() {
                 />
               </div>
             </div>
-
-            {prizes.length > 1 && (
-              <button
-                type="button"
-                className="btn btn--ghost create__remove"
-                onClick={() => setPrizes((prev) => prev.filter((_, i) => i !== index))}
-              >
-                Xoá giải này
-              </button>
-            )}
           </div>
         ))}
 
-        <button type="button" className="btn btn--ghost" onClick={() => setPrizes((p) => [...p, emptyPrize()])}>
+        <button
+          type="button"
+          className="create__add"
+          onClick={() => setPrizes((p) => [...p, emptyPrize()])}
+        >
+          <span className="create__add-icon" aria-hidden="true">
+            +
+          </span>
           Thêm giải
         </button>
       </fieldset>
@@ -288,8 +326,8 @@ export default function CreateRoom() {
       </label>
 
       <p className={totalsMatch ? 'create__totals' : 'create__totals create__totals--error'}>
-        Tổng giải: {prizeTotal} / {total} bao lì xì
-        {!totalsMatch && ' — chưa khớp'}
+        Tổng cộng {total} bao lì xì
+        {!totalsMatch && ' — cần ít nhất 1 bao'}
       </p>
 
       {error && <p className="error-text">{error}</p>}

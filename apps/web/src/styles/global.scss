@@ -83,14 +83,33 @@ select {
     cursor: not-allowed;
   }
 
+  /* Ghost button sits on the cream card, so it needs its own dark ink colour
+     instead of inheriting the white text of the solid button. */
   &--ghost {
-    background: transparent;
-    border: 1px solid currentColor;
+    background: rgba(255, 255, 255, 0.85);
+    border: 2px solid var(--color-red);
+    color: var(--color-red);
+
+    &:hover:not(:disabled) {
+      background: var(--color-red);
+      color: #fff;
+    }
   }
 
   &--gold {
     background: var(--color-gold);
     color: #4a3208;
+  }
+
+  &--danger {
+    background: transparent;
+    border: 2px solid #b31217;
+    color: #b31217;
+
+    &:hover:not(:disabled) {
+      background: #b31217;
+      color: #fff;
+    }
   }
 }
 
