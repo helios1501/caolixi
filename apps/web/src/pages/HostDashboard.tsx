@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../lib/api';
-import { copyText, formatVnd, roomStatusLabel } from '../lib/format';
+import { copyText, formatTime, formatVnd, roomStatusLabel } from '../lib/format';
 import { hostTokenStore } from '../lib/tokenStore';
 import type { Dashboard } from '../lib/types';
 
@@ -164,6 +164,8 @@ export default function HostDashboard() {
                 <thead>
                   <tr>
                     <th>Biệt danh</th>
+                    <th>Thiết bị</th>
+                    <th>Vào lúc</th>
                     <th>Bao</th>
                     <th>Trạng thái</th>
                     <th>Giải</th>
@@ -173,6 +175,8 @@ export default function HostDashboard() {
                   {data.participants.map((p, i) => (
                     <tr key={i}>
                       <td>{p.nickname}</td>
+                      <td className="host__device">{p.deviceLabel ?? '—'}</td>
+                      <td className="host__time">{formatTime(p.joinedAt)}</td>
                       <td>#{p.envelopeNumber ?? '-'}</td>
                       <td>{p.status === 'REVEALED' ? 'Đã mở' : 'Chưa mở'}</td>
                       <td>

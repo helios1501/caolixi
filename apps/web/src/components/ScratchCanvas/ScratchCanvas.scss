@@ -33,6 +33,19 @@
   height: 100%;
   touch-action: none;
   cursor: crosshair;
+  transition: opacity 260ms ease;
+
+  &--hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.scratch__stage--revealed {
+  background: #fffdf6;
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 3px var(--color-gold);
 }
 
 .scratch__meta {

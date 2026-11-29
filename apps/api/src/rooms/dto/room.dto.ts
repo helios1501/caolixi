@@ -126,4 +126,21 @@ export class JoinRoomDto {
   @IsString()
   @Length(1, 40)
   nickname!: string;
+
+  /**
+   * Stable client-side device fingerprint. Used to enforce one envelope per
+   * device per room. Hash it server-side before storing.
+   */
+  @IsOptional()
+  @IsString()
+  @Length(8, 128)
+  deviceId?: string;
+
+  /**
+   * Human readable device/browser label shown to the host on the dashboard.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  deviceLabel?: string;
 }

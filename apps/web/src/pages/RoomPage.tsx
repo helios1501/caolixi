@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../lib/api';
+import { getDeviceId, getDeviceLabel } from '../lib/device';
 import { formatVnd, roomStatusLabel } from '../lib/format';
 import { participantTokenStore } from '../lib/tokenStore';
 import type { MyClaim, PublicRoom } from '../lib/types';
@@ -61,11 +62,19 @@ export default function RoomPage() {
         participantToken: string;
         envelopeNumber: number;
         nickname: string;
-      }>(`/rooms/${roomCode}/join`, { nickname: name });
+      }>(`/rooms/${roomCode}/join`, {
+        nickname: name,
+        deviceId: getDeviceId() ?? undefined,
+        deviceLabel: getDeviceLabel(),
+      });
       participantTokenStore.set(roomCode, result.participantToken);
       navigate(`/r/${roomCode}/scratch`);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Không tham gia được phòng.');
+      if (e instanceof ApiError && e.code === 'ALREADY_JOINED') {
+        setError('Bạn đã nhận bao lì xì trong phòng này rồi.');
+      } else {
+        setError(e instanceof ApiError ? e.message : 'Không tham gia được phòng.');
+      }
     } finally {
       setJoining(false);
     }

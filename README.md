@@ -66,7 +66,7 @@ Base URL: `/api/v1`
 | GET | `/rooms/:code/dashboard` | Host | Dashboard + kết quả |
 | DELETE | `/rooms/:code` | Host | Xoá phòng và dữ liệu liên quan |
 | POST | `/rooms/:code/join` | — | Nhận một bao lì xì |
-| GET | `/rooms/:code/me` | Participant | Trạng thái lượt chơi của mình |
+| GET | `/rooms/:code/me` | Participant | Trạng thái lượt chơi + giải của chính mình |
 | POST | `/rooms/:code/reveal` | Participant | Xem giải (idempotent) |
 | GET | `/health` | — | Health check |
 
@@ -74,12 +74,23 @@ Header xác thực: `x-host-token` và `x-participant-token`.
 
 Response thành công: `{ "statusCode": 200, "data": ... }`.
 
+### Chống nhận trùng
+
+Mỗi lượt chơi được ràng buộc bởi **một biệt danh** và **một thiết bị**:
+
+- Client gửi kèm `deviceId` (fingerprint ổn định của browser) và `deviceLabel` (nhãn hiển thị cho host).
+- Server băm `deviceId` bằng SHA-256 rồi lưu — không bao giờ lưu bản gốc.
+- Unique index `(roomId, nicknameKey)` và `(roomId, deviceHash)` chặn lần nhận thứ hai.
+
+Lưu ý: đây **không phải** ranh giới bảo mật tuyệt đối. Người dùng cố tình vẫn có thể xoá storage hoặc đổi thiết bị. Cơ chế này chỉ chặn việc nhận trùng do vô tình.
+
 ## Lưu ý bảo mật
 
 - Token chủ phòng/người chơi chỉ lưu dạng hash SHA-256 trong database.
 - Phân bổ giải thưởng được shuffle bằng Fisher–Yates có CSPRNG, gán trước khi người chơi cào.
-- Endpoint công khai không bao giờ trả về giải của bao lì xì chưa nhận.
+- Endpoint công khai không bao giờ trả về giải của bao lì xì chưa nhận. `/me` chỉ trả giải của chính người gọi (dùng để vẽ bên dưới lớp foil).
 - Lệnh nhận bao dùng `findOneAndUpdate` nên không thể có hai người nhận trùng bao.
+- Mỗi lượt chơi gắn với một biệt danh và một fingerprint thiết bị (đã băm), chặn nhận trùng cùng phòng.
 
 ## Triển khai
 

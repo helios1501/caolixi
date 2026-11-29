@@ -8,6 +8,8 @@ export interface ScratchCanvasProps {
   /** Rendered underneath the scratch layer. */
   children?: React.ReactNode;
   disabled?: boolean;
+  /** Hides the foil layer entirely once the envelope has been opened. */
+  revealed?: boolean;
 }
 
 interface Point {
@@ -25,6 +27,7 @@ export default function ScratchCanvas({
   onReveal,
   children,
   disabled = false,
+  revealed = false,
 }: ScratchCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
@@ -181,11 +184,11 @@ export default function ScratchCanvas({
 
   return (
     <div className="scratch">
-      <div className="scratch__stage">
+      <div className={`scratch__stage${revealed ? ' scratch__stage--revealed' : ''}`}>
         <div className="scratch__content">{children}</div>
         <canvas
           ref={canvasRef}
-          className="scratch__canvas"
+          className={`scratch__canvas${revealed ? ' scratch__canvas--hidden' : ''}`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -197,21 +200,23 @@ export default function ScratchCanvas({
           aria-label={`Vùng cào lì xì, đã cào ${progress}%. Nhấn Enter để xem kết quả`}
         />
       </div>
-      <div className="scratch__meta">
-        <div
-          className="scratch__bar"
-          role="progressbar"
-          aria-valuenow={progress}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <div className="scratch__bar-fill" style={{ width: `${progress}%` }} />
+      {!revealed && (
+        <div className="scratch__meta">
+          <div
+            className="scratch__bar"
+            role="progressbar"
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div className="scratch__bar-fill" style={{ width: `${progress}%` }} />
+          </div>
+          <span className="scratch__percent">{progress}%</span>
+          <button type="button" className="btn btn--gold scratch__manual" onClick={reveal}>
+            Xem kết quả ngay
+          </button>
         </div>
-        <span className="scratch__percent">{progress}%</span>
-        <button type="button" className="btn btn--gold scratch__manual" onClick={reveal}>
-          Xem kết quả ngay
-        </button>
-      </div>
+      )}
     </div>
   );
 }

@@ -158,6 +158,83 @@ describe('Rooms API (e2e)', () => {
       expect(JSON.stringify(res.body)).not.toMatch(/prize/i);
     });
 
+    it('returns the caller own prize on /me so it can be rendered under the foil', async () => {
+      const { roomCode } = await createRoom();
+      const join = await request(app.getHttpServer())
+        .post(`/api/v1/rooms/${roomCode}/join`)
+        .send({ nickname: 'Xem trước' })
+        .expect(201);
+
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/rooms/${roomCode}/me`)
+        .set('x-participant-token', join.body.data.participantToken)
+        .expect(200);
+
+      expect(res.body.data.prize).not.toBeNull();
+      expect(res.body.data.prize.name).toEqual(expect.any(String));
+      expect(res.body.data.prize.type).toEqual(expect.any(String));
+    });
+
+    it('rejects a second claim from the same device', async () => {
+      const { roomCode } = await createRoom();
+      const deviceId = 'dev-test-abcdef123456';
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/rooms/${roomCode}/join`)
+        .send({ nickname: 'Người Một', deviceId, deviceLabel: 'Windows · Chrome' })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/rooms/${roomCode}/join`)
+        .send({ nickname: 'Người Hai', deviceId, deviceLabel: 'Windows · Chrome' })
+        .expect(409);
+    });
+
+    it('rejects a second claim with the same nickname', async () => {
+      const { roomCode } = await createRoom();
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/rooms/${roomCode}/join`)
+        .send({ nickname: 'Trùng Tên' })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/rooms/${roomCode}/join`)
+        .send({ nickname: 'trùng tên' })
+        .expect(409);
+    });
+
+    it('allows a different device to join with a different nickname', async () => {
+      const { roomCode } = await createRoom();
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/rooms/${roomCode}/join`)
+        .send({ nickname: 'A', deviceId: 'dev-aaaa-111111' })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/rooms/${roomCode}/join`)
+        .send({ nickname: 'B', deviceId: 'dev-bbbb-222222' })
+        .expect(201);
+    });
+
+    it('exposes the device label on the host dashboard', async () => {
+      const { roomCode, hostToken } = await createRoom();
+      await request(app.getHttpServer())
+        .post(`/api/v1/rooms/${roomCode}/join`)
+        .send({ nickname: 'Có Thiết Bị', deviceId: 'dev-cccc-333333', deviceLabel: 'iOS · Safari' })
+        .expect(201);
+
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/rooms/${roomCode}/dashboard`)
+        .set('x-host-token', hostToken)
+        .expect(200);
+
+      expect(res.body.data.participants).toHaveLength(1);
+      expect(res.body.data.participants[0].deviceLabel).toBe('iOS · Safari');
+      expect(res.body.data.participants[0].joinedAt).toEqual(expect.any(String));
+    });
+
     it('reveals the assigned prize and is idempotent', async () => {
       const { roomCode } = await createRoom();
       const join = await request(app.getHttpServer())
@@ -207,7 +284,11 @@ describe('Rooms API (e2e)', () => {
 
       expect(res.body.data.nickname).toBe('Cu Tí');
       expect(res.body.data.envelopeNumber).toBe(join.body.data.envelopeNumber);
-      expect(JSON.stringify(res.body)).not.toMatch(/prize/i);
+      // The only prize exposed here is the caller's own envelope prize.
+      expect(res.body.data.prize).not.toBeNull();
+      expect(res.body.data.prize.name).toEqual(expect.any(String));
+      expect(res.body.data.prizes).toBeUndefined();
+      expect(res.body.data.envelopes).toBeUndefined();
     });
   });
 

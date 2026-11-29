@@ -307,18 +307,61 @@ export class RoomsService {
     }
 
     const nickname = this.sanitizeNickname(dto.nickname);
+    const nicknameKey = this.normalizeNicknameKey(nickname);
+    const deviceHash = this.hashDeviceId(dto.deviceId);
+    const deviceLabel = this.sanitizeDeviceLabel(dto.deviceLabel);
+
+    // One envelope per nickname per room.
+    const sameNickname = await this.participantModel
+      .findOne({ roomId: room._id, nicknameKey })
+      .lean()
+      .exec();
+    if (sameNickname) {
+      throw conflict(
+        'Biệt danh này đã nhận bao lì xì trong phòng rồi',
+        'NICKNAME_ALREADY_JOINED',
+      );
+    }
+
+    // One envelope per device per room.
+    if (deviceHash) {
+      const sameDevice = await this.participantModel
+        .findOne({ roomId: room._id, deviceHash })
+        .lean()
+        .exec();
+      if (sameDevice) {
+        throw conflict(
+          'Thiết bị này đã nhận bao lì xì trong phòng rồi',
+          'DEVICE_ALREADY_JOINED',
+        );
+      }
+    }
 
     const claimed = await this.claimOneEnvelope(room, nickname);
 
     const participantToken = generateToken();
-    const participant = await this.participantModel.create({
-      roomId: room._id,
-      nickname,
-      participantTokenHash: hashToken(participantToken),
-      envelopeId: claimed.envelopeId,
-      status: ParticipantStatus.CLAIMED,
-      revealedAt: null,
-    });
+    let participant;
+    try {
+      participant = await this.participantModel.create({
+        roomId: room._id,
+        nickname,
+        nicknameKey,
+        deviceHash,
+        deviceLabel,
+        participantTokenHash: hashToken(participantToken),
+        envelopeId: claimed.envelopeId,
+        status: ParticipantStatus.CLAIMED,
+        revealedAt: null,
+      });
+    } catch (err) {
+      // Lost the race on the unique index: same nickname or same device.
+      await this.releaseEnvelope(room._id, claimed.envelopeId);
+      const message =
+        (err as { code?: number }).code === 11000
+          ? 'Thiết bị hoặc biệt danh này đã nhận bao lì xì trong phòng rồi'
+          : 'Không tạo được lượt chơi';
+      throw conflict(message, 'ALREADY_JOINED');
+    }
 
     await this.envelopeModel
       .updateOne({ _id: claimed.envelopeId }, { $set: { participantId: participant._id } })
@@ -334,6 +377,22 @@ export class RoomsService {
       nickname,
       roomCode: room.roomCode,
     };
+  }
+
+  /** Give a claimed envelope back to the pool (used when participant creation fails). */
+  private async releaseEnvelope(
+    roomId: Types.ObjectId,
+    envelopeId: Types.ObjectId,
+  ): Promise<void> {
+    await this.envelopeModel
+      .updateOne(
+        { _id: envelopeId, status: EnvelopeStatus.CLAIMED, participantId: null },
+        { $set: { status: EnvelopeStatus.AVAILABLE, claimedAt: null } },
+      )
+      .exec();
+    await this.roomModel
+      .updateOne({ _id: roomId, claimedEnvelopes: { $gt: 0 } }, { $inc: { claimedEnvelopes: -1 } })
+      .exec();
   }
 
   /**
@@ -367,6 +426,26 @@ export class RoomsService {
     return cleaned.slice(0, 40);
   }
 
+  /** Case/space-insensitive key used to detect the same person by nickname. */
+  private normalizeNicknameKey(nickname: string): string {
+    return nickname.toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  /** Hash of the client device fingerprint. Never stored in plaintext. */
+  private hashDeviceId(deviceId?: string): string | null {
+    if (!deviceId) return null;
+    const trimmed = deviceId.trim();
+    if (trimmed.length < 8) return null;
+    return hashToken(`device:${trimmed}`);
+  }
+
+  private sanitizeDeviceLabel(label?: string): string | null {
+    if (!label) return null;
+    const cleaned = label.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+    if (!cleaned) return null;
+    return cleaned.slice(0, 80);
+  }
+
   // ---------------------------------------------------- participant /me
 
   async getMyClaim(code: string, participantToken?: string) {
@@ -380,6 +459,8 @@ export class RoomsService {
       throw notFound('Không tìm thấy bao lì xì', 'ENVELOPE_NOT_FOUND');
     }
 
+    const prize = await this.prizeModel.findById(envelope.prizeId).lean().exec();
+
     return {
       roomCode: room.roomCode,
       roomName: room.name,
@@ -387,6 +468,19 @@ export class RoomsService {
       envelopeNumber: envelope.envelopeNumber,
       status: participant.status,
       revealedAt: participant.revealedAt,
+      /**
+       * The prize assigned to THIS participant's own envelope. Safe to expose:
+       * it belongs to the caller and reveals nothing about unclaimed envelopes.
+       * Used to render the reward underneath the scratch layer.
+       */
+      prize: prize
+        ? {
+            name: prize.name,
+            description: prize.description,
+            type: prize.type,
+            value: prize.type === PrizeType.CASH ? prize.value : 0,
+          }
+        : null,
     };
   }
 
@@ -461,9 +555,11 @@ export class RoomsService {
       }
       return {
         nickname: p.nickname,
+        deviceLabel: p.deviceLabel ?? null,
         envelopeNumber: envelopeById.get(envelopeId) ?? null,
         status: p.status,
         revealedAt: p.revealedAt,
+        joinedAt: p.createdAt,
         prize: prize
           ? { name: prize.name, type: prize.type, value: prize.value }
           : null,

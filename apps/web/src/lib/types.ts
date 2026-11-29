@@ -68,6 +68,13 @@ export interface MyClaim {
   envelopeNumber: number;
   status: 'CLAIMED' | 'REVEALED';
   revealedAt: string | null;
+  /** The prize assigned to this participant's own envelope. */
+  prize: {
+    name: string;
+    description: string;
+    type: PrizeType;
+    value: number;
+  } | null;
 }
 
 export interface RevealResult {
@@ -102,9 +109,11 @@ export interface Dashboard {
   };
   participants: Array<{
     nickname: string;
+    deviceLabel: string | null;
     envelopeNumber: number | null;
     status: 'CLAIMED' | 'REVEALED';
     revealedAt: string | null;
+    joinedAt: string;
     prize: { name: string; type: PrizeType; value: number } | null;
   }>;
   totals: {

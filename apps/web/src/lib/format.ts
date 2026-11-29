@@ -2,6 +2,18 @@ export function formatVnd(value: number): string {
   return new Intl.NumberFormat('vi-VN').format(value) + ' đ';
 }
 
+/** Short local time, e.g. "22:15". */
+export function formatTime(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat('vi-VN', {
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
 export function roomStatusLabel(status: string): string {
   switch (status) {
     case 'DRAFT':
