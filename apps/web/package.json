@@ -10,9 +10,15 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@nestjs/cli": "12.0.15",
+    "@nestjs/config": "12.1.1",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/mongoose": "12.0.2",
+    "@nestjs/platform-express": "12.6.3",
+    "@nestjs/testing": "12.6.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.26.2"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@types/react": "^18.3.11",
@@ -20,6 +26,6 @@
     "@vitejs/plugin-react": "^4.3.2",
     "sass": "^1.79.4",
     "typescript": "^5.6.3",
-    "vite": "^5.4.8"
+    "vite": "^6.4.6"
   }
 }
