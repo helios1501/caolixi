@@ -1,3 +1,4 @@
+
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
@@ -9,10 +10,22 @@ async function bootstrap() {
   const config = app.get(ConfigService);
 
   app.setGlobalPrefix('api/v1');
+
+  const allowedOrigins = [
+    'http://localhost:5173',
+    ...(config.get<string>('WEB_ORIGIN') || '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  ];
+
   app.enableCors({
-    origin: config.get<string>('WEB_ORIGIN', 'http://localhost:5173'),
+    origin: allowedOrigins,
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   });
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -22,9 +35,10 @@ async function bootstrap() {
   );
 
   const port = Number(config.get<string>('PORT', '4000'));
-  await app.listen(port);
-  // eslint-disable-next-line no-console
-  console.log(`API ready at http://localhost:${port}/api/v1`);
+
+  await app.listen(port, '0.0.0.0');
+
+  console.log(`API ready on port ${port}`);
 }
 
 void bootstrap();
