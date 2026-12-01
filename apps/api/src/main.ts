@@ -1,4 +1,3 @@
-
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
@@ -20,7 +19,7 @@ async function bootstrap() {
   ];
 
   app.enableCors({
-    origin: 'https://caolixi.locnt1501.workers.dev',
+    origin: allowedOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
@@ -39,6 +38,7 @@ async function bootstrap() {
   await app.listen(port, '0.0.0.0');
 
   console.log(`API ready on port ${port}`);
+  console.log('Allowed CORS origins:', allowedOrigins);
 }
 
 void bootstrap();
