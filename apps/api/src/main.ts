@@ -26,6 +26,7 @@ async function bootstrap() {
       'Content-Type',
       'Authorization',
       'x-host-token',
+      'x-participant-token',
     ],
   });
 
